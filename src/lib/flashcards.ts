@@ -3,11 +3,15 @@ import "server-only";
 import { apiFetch } from "./api";
 
 /** One of a student's flashcards, with their review state. */
+/** Who wrote a card: the teacher, or an AI (a word suggested in a conversation feedback). Never changes. */
+export type CardSource = "TEACHER" | "AI";
+
 export type Card = {
   id: number;
   studentId: number;
   front: string;
   back: string;
+  source: CardSource;
   /** Never rated by the student. */
   isNew: boolean;
   /** Next review; null for new cards. */

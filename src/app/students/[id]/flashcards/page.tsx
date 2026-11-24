@@ -47,7 +47,7 @@ export default async function StudentFlashcardsPage({ params }: PageProps<"/stud
       <div className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Palavras</h2>
         <CardEditor
-          cards={cards.map((c, i) => ({ id: c.id, front: c.front, back: c.back, stage: stages[i], dueAt: c.dueAt }))}
+          cards={cards.map((c, i) => ({ id: c.id, front: c.front, back: c.back, source: c.source, stage: stages[i], dueAt: c.dueAt }))}
           timeZone={user.tenant.timeZone}
           editable={editable}
         />

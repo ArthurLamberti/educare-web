@@ -7,6 +7,7 @@ export type Rating = "AGAIN" | "HARD" | "GOOD" | "EASY";
 
 export type QueueCard = {
   cardId: number;
+  source: "TEACHER" | "AI";
   front: string;
   back: string;
   /** Never reviewed by this student. */

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, useTransition } from "react";
 
 import { queueAction, rateAction } from "@/app/study/actions";
+import { AiMark } from "@/components/conversation-badges";
 import { FormMessage } from "@/components/form-field";
 import { formatDateTime } from "@/lib/datetime";
 import type { Queue, QueueCard, Rating } from "@/lib/reviews";
@@ -97,7 +98,8 @@ export function StudySession({ initial, timeZone }: { initial: Queue; timeZone: 
         <span className="tabular-nums">
           {queue.length} {queue.length === 1 ? "restante" : "restantes"}, {reviewed} {reviewed === 1 ? "revisado" : "revisados"}
         </span>
-        <span>
+        <span className="flex items-center gap-2">
+          {card.source === "AI" && <AiMark />}
           {card.isNew && <span className="ml-2 rounded-sm bg-highlight px-1.5 py-0.5 text-xs font-bold text-ink-900 dark:bg-brand-950 dark:text-brand-300">Novo</span>}
         </span>
       </div>

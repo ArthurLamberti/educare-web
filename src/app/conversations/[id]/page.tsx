@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AiMark } from "@/components/conversation-badges";
 import { ConversationChat } from "@/components/conversation-chat";
+import { ConversationFeedback } from "@/components/conversation-feedback";
+import { ConversationReview } from "@/components/conversation-review";
 import { LevelBadge } from "@/components/level-badge";
 import { ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
@@ -43,14 +46,31 @@ export default async function ConversationPage({ params }: PageProps<"/conversat
           {conversation.level && <LevelBadge level={conversation.level} />}
           <span>· começou {formatDateTime(conversation.startedAt, user.tenant.timeZone)}</span>
         </span>
+        <p className="mt-1 flex items-center gap-2 text-sm text-ink-600 dark:text-ink-400">
+          <AiMark />
+          {owner ? "Você está conversando com uma IA, não com uma pessoa." : `Conversa de ${conversation.studentName} com uma IA.`}
+        </p>
       </div>
       <ConversationChat
-        key={`${conversation.status}-${conversation.shared}`}
+        key={`${conversation.status}-${conversation.shared}-${conversation.reviewStatus}`}
         initial={detail}
         owner={owner}
         inTranslationLanguage={conversation.language === TRANSLATION_LANGUAGE}
         timeZone={user.tenant.timeZone}
       />
+      {conversation.status === "ENDED" && (
+        <>
+          <ConversationFeedback key={`feedback-${conversation.hasFeedback}`} conversation={conversation} feedback={detail.feedback} owner={owner} canAddCards={owner || user.role === "TEACHER"} />
+          <ConversationReview
+            key={`review-${conversation.reviewStatus}-${detail.review?.updatedAt}`}
+            conversation={conversation}
+            review={detail.review}
+            hasFeedback={detail.feedback !== null}
+            role={user.role}
+            timeZone={user.tenant.timeZone}
+          />
+        </>
+      )}
     </section>
   );
 }

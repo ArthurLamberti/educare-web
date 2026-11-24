@@ -12,14 +12,21 @@ import {
   type ConversationTopic,
 } from "@/lib/conversation-topics";
 import {
+  addVocabularyCards,
+  cancelReviewRequest,
   conversationErrorMessage,
   endConversation,
+  requestFeedback,
+  requestReview,
+  saveReview,
   sendMessage,
   shareConversation,
   startConversation,
   translateMessage,
   unshareConversation,
+  type AiFeedbackVerdict,
   type Conversation,
+  type ConversationFeedback,
   type SendResult,
 } from "@/lib/conversations";
 
@@ -110,6 +117,104 @@ export async function shareAction(id: number, share: boolean): Promise<Result<tr
   } catch (error) {
     return failure(error);
   }
+}
+
+function refreshConversation(id: number) {
+  revalidatePath("/conversations");
+  revalidatePath(`/conversations/${id}`);
+}
+
+/** Generates the AI feedback once; afterwards the API returns the stored one. */
+export async function requestFeedbackAction(id: number): Promise<Result<ConversationFeedback>> {
+  await requireUser(["STUDENT"]);
+  try {
+    const feedback = await requestFeedback(id);
+    refreshConversation(id);
+    return { data: feedback };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 503) return { message: "A IA não está disponível agora; tente de novo em instantes." };
+    return failure(error);
+  }
+}
+
+/** Turns suggested words into the student's flashcards (marked as AI); returns the added and skipped fronts. */
+export async function addVocabularyCardsAction(id: number, items: number[]): Promise<Result<{ added: string[]; skipped: string[] }>> {
+  await requireUser(["STUDENT", "TEACHER"]);
+  try {
+    const result = await addVocabularyCards(id, items);
+    refreshConversation(id);
+    revalidatePath("/flashcards");
+    revalidatePath("/students/[id]/flashcards", "page");
+    return { data: { added: result.added.map((c) => c.front), skipped: result.skipped } };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409 && /at most/.test(error.message)) {
+      return { message: "O aluno chegou ao limite de flashcards. Exclua alguns antes de adicionar mais." };
+    }
+    return failure(error);
+  }
+}
+
+/** Shares the conversation and asks the teacher for a review. */
+export async function requestReviewAction(id: number): Promise<Result<true>> {
+  await requireUser(["STUDENT"]);
+  try {
+    await requestReview(id);
+    refreshConversation(id);
+    return { data: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function cancelReviewAction(id: number): Promise<Result<true>> {
+  await requireUser(["STUDENT"]);
+  try {
+    await cancelReviewRequest(id);
+    refreshConversation(id);
+    return { data: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export type ReviewFormState = {
+  message?: string;
+  errors?: Record<string, string>;
+  saved?: boolean;
+  values?: { comment: string; verdict: string; notes: string };
+};
+
+const VERDICTS: AiFeedbackVerdict[] = ["CORRECT", "HAS_ISSUES"];
+
+/** The teacher's review. `hasFeedback` says whether the verdict on the AI feedback is asked for. */
+export async function saveReviewAction(id: number, hasFeedback: boolean, _prev: ReviewFormState, formData: FormData): Promise<ReviewFormState> {
+  await requireUser(["TEACHER"]);
+  const values = {
+    comment: String(formData.get("comment") ?? "").trim(),
+    verdict: String(formData.get("verdict") ?? ""),
+    notes: String(formData.get("notes") ?? "").trim(),
+  };
+  const errors: Record<string, string> = {};
+  if (!values.comment) errors.comment = "Escreva um comentário para o aluno";
+  else if (values.comment.length > 4000) errors.comment = "Use até 4000 caracteres";
+  const verdict = VERDICTS.find((v) => v === values.verdict) ?? null;
+  if (hasFeedback && !verdict) errors.aiFeedbackVerdict = "Diga se o feedback da IA está correto";
+  if (verdict === "HAS_ISSUES" && !values.notes) errors.aiFeedbackNotes = "Conte o que a IA errou";
+  else if (values.notes.length > 2000) errors.aiFeedbackNotes = "Use até 2000 caracteres";
+  if (Object.keys(errors).length > 0) return { errors, values };
+
+  try {
+    await saveReview(id, {
+      comment: values.comment,
+      aiFeedbackVerdict: hasFeedback ? verdict : null,
+      aiFeedbackNotes: hasFeedback && verdict === "HAS_ISSUES" ? values.notes : null,
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) return { message: error.message, errors: error.problem.errors, values };
+    return { message: conversationErrorMessage(error), values };
+  }
+  refreshConversation(id);
+  return { saved: true, values };
 }
 
 export type TopicResult = { message?: string; errors?: Record<string, string>; topic?: ConversationTopic };

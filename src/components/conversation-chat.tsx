@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { endConversationAction, sendMessageAction, shareAction, translateAction } from "@/app/conversations/actions";
-import { GoalBadge } from "@/components/conversation-badges";
+import { AiMark, GoalBadge } from "@/components/conversation-badges";
 import { FormMessage, primaryButtonClass, secondaryButtonClass } from "@/components/form-field";
 import { formatDuration, formatMinutes } from "@/lib/conversation-format";
 import type { Conversation, ConversationDetail, ConversationMessage } from "@/lib/conversations";
@@ -250,7 +250,7 @@ function MessageBubble({ message, conversationId, canTranslate }: { message: Con
 
   return (
     <li className={`flex max-w-[85%] flex-col gap-1 ${mine ? "items-end self-end" : "items-start self-start"}`}>
-      <span className="sr-only">{mine ? "Você:" : "IA:"}</span>
+      {mine ? <span className="sr-only">Você:</span> : <AiMark />}
       <p
         className={`rounded-2xl px-4 py-2 text-sm break-words whitespace-pre-wrap ${
           mine ? "rounded-br-sm bg-brand-600 text-white" : "rounded-bl-sm bg-ink-100 text-ink-900 dark:bg-ink-800 dark:text-ink-100"
@@ -319,9 +319,16 @@ function EndButton({ conversation, onEnded, disabled }: { conversation: Conversa
 
 function ShareControl({ conversation, timeZone }: { conversation: Conversation; timeZone: string }) {
   const [error, setError] = useState<string>();
+  const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function toggle(share: boolean) {
+    // Unsharing cancels a pending review request: say so first.
+    if (!share && conversation.reviewStatus === "REQUESTED" && !confirming) {
+      setConfirming(true);
+      return;
+    }
+    setConfirming(false);
     setError(undefined);
     startTransition(async () => {
       const result = await shareAction(conversation.id, share);
@@ -337,9 +344,21 @@ function ShareControl({ conversation, timeZone }: { conversation: Conversation; 
             Compartilhada com o professor
             {conversation.sharedAt && ` em ${formatDateTime(conversation.sharedAt, timeZone)}`}.
           </span>
-          <button type="button" onClick={() => toggle(false)} disabled={pending} className="text-xs font-bold text-ink-600 hover:underline disabled:opacity-50 dark:text-ink-400">
-            Parar de compartilhar
-          </button>
+          {confirming ? (
+            <>
+              <span className="font-bold">Seu pedido de revisão será cancelado. Parar de compartilhar mesmo assim?</span>
+              <button type="button" onClick={() => toggle(false)} disabled={pending} className={secondaryButtonClass}>
+                Parar de compartilhar
+              </button>
+              <button type="button" onClick={() => setConfirming(false)} className="text-xs font-bold hover:underline">
+                Manter
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => toggle(false)} disabled={pending} className="text-xs font-bold text-ink-600 hover:underline disabled:opacity-50 dark:text-ink-400">
+              Parar de compartilhar
+            </button>
+          )}
         </>
       ) : (
         <button type="button" onClick={() => toggle(true)} disabled={pending} className={primaryButtonClass}>

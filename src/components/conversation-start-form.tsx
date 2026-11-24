@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 
 import { startConversationAction, type StartFormState } from "@/app/conversations/actions";
+import { AiMark } from "@/components/conversation-badges";
 import { Field, FormMessage, inputClass, primaryButtonClass } from "@/components/form-field";
 
 type Topic = { id: number; title: string; description: string | null; source: "PLATFORM" | "TEACHER" };
@@ -25,6 +26,10 @@ export function ConversationStartForm({ languages, levels, topics, hasOpen }: Pr
 
   return (
     <form action={formAction} className="flex max-w-2xl flex-col gap-5">
+      <p className="flex items-center gap-2 rounded-md bg-violet-50 px-3 py-2 text-sm text-violet-900 dark:bg-violet-950 dark:text-violet-200">
+        <AiMark />
+        Você vai conversar por escrito com uma IA, não com uma pessoa. Ela pode errar; seu professor pode revisar a conversa depois.
+      </p>
       <FormMessage message={state.message} />
 
       <div className="grid gap-4 sm:grid-cols-2">

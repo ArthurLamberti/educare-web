@@ -3,10 +3,11 @@
 import { useActionState, useOptimistic, useState, useTransition } from "react";
 
 import { addCardAction, deleteCardAction, updateCardAction, type FormState } from "@/app/flashcards/actions";
+import { AiMark } from "@/components/conversation-badges";
 import { FormMessage, inputClass, primaryButtonClass } from "@/components/form-field";
 import { formatDay } from "@/lib/datetime";
 
-export type CardItem = { id: number; front: string; back: string; stage: string; dueAt: string | null };
+export type CardItem = { id: number; front: string; back: string; source: "TEACHER" | "AI"; stage: string; dueAt: string | null };
 type CardFormState = FormState<"front" | "back">;
 
 const smallButton = "rounded px-2 py-1 text-xs font-bold hover:bg-ink-100 disabled:opacity-30 dark:hover:bg-ink-800";
@@ -56,6 +57,11 @@ function CardRow({ card, timeZone, editable, busy, onDelete }: { card: CardItem;
     return (
       <li className="p-3">
         <form action={formAction} className="flex flex-col gap-2">
+          {card.source === "AI" && (
+            <span className="flex items-center gap-2 text-xs text-ink-500">
+              <AiMark /> Palavra sugerida pela IA; continua marcada depois de editar.
+            </span>
+          )}
           <FormMessage message={state.message} />
           <CardFields values={state.values ?? card} errors={state.errors} />
           <div className="flex gap-2">
@@ -74,7 +80,10 @@ function CardRow({ card, timeZone, editable, busy, onDelete }: { card: CardItem;
   return (
     <li className="flex flex-wrap items-start gap-x-4 gap-y-1 p-3 text-sm">
       <span className="grid min-w-0 flex-1 grid-cols-2 gap-4">
-        <span className="font-bold break-words whitespace-pre-wrap">{card.front}</span>
+        <span className="flex flex-col items-start gap-1">
+          {card.source === "AI" && <AiMark />}
+          <span className="font-bold break-words whitespace-pre-wrap">{card.front}</span>
+        </span>
         <span className="break-words whitespace-pre-wrap text-ink-600 dark:text-ink-400">{card.back}</span>
       </span>
       <span className="w-40 text-xs text-ink-500">

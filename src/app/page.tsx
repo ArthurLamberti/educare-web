@@ -5,7 +5,7 @@ import { Landing } from "@/components/landing";
 import { LessonList } from "@/components/lesson-list";
 import { countToGrade, listAssignments } from "@/lib/assignments";
 import { formatDuration } from "@/lib/conversation-format";
-import { getConversationQuota, listConversations } from "@/lib/conversations";
+import { countPendingReviews, getConversationQuota, listConversations } from "@/lib/conversations";
 import { requireUser, type Role, type User } from "@/lib/auth";
 import { listLessons } from "@/lib/lessons";
 import { toReviewToday } from "@/lib/flashcards";
@@ -98,9 +98,10 @@ async function HomeContent() {
 async function Todos({ role }: { role: Role }) {
   const todos: Todo[] =
     role === "TEACHER"
-      ? await Promise.all([countToGrade(), countPendingRequests()]).then(([grade, requests]) => [
+      ? await Promise.all([countToGrade(), countPendingRequests(), countPendingReviews()]).then(([grade, requests, reviews]) => [
           { href: "/grading", count: grade, one: "resposta para corrigir", many: "respostas para corrigir" },
           { href: "/requests", count: requests, one: "pedido de remarcação para decidir", many: "pedidos de remarcação para decidir" },
+          { href: "/conversations?review=REQUESTED", count: reviews, one: "conversa para revisar", many: "conversas para revisar" },
         ])
       : await Promise.all([getStudentProgress(), listAssignments({ statuses: ["ASSIGNED"], size: 1 })]).then(([progress, todo]) => [
           {

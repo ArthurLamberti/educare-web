@@ -39,7 +39,7 @@ async function MyFlashcards({ user }: { user: User }) {
         <p className="text-ink-500">Seu professor ainda não cadastrou palavras para você.</p>
       ) : (
         <CardEditor
-          cards={cards.map((c) => ({ id: c.id, front: c.front, back: c.back, stage: cardStage(c), dueAt: c.dueAt }))}
+          cards={cards.map((c) => ({ id: c.id, front: c.front, back: c.back, source: c.source, stage: cardStage(c), dueAt: c.dueAt }))}
           timeZone={user.tenant.timeZone}
           editable={false}
         />
