@@ -1,11 +1,11 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
-import { activateStudent, createStudent, deactivateStudent, updateStudent } from "@/lib/students";
+import { activateStudent, createStudent, deactivateStudent, setConversationLimit, updateStudent } from "@/lib/students";
 
 type Field = "name" | "email" | "birthDate" | "initialPassword" | "teacherId";
 
@@ -54,4 +54,25 @@ export async function changeStudentStatus(id: number, active: boolean) {
   if (active) await activateStudent(id);
   else await deactivateStudent(id);
   refresh();
+}
+
+export type ConversationLimitState = { message?: string; error?: string; saved?: boolean; value?: string };
+
+/** Daily AI conversations for one student; an empty field goes back to the school default. */
+export async function saveConversationLimit(id: number, _prev: ConversationLimitState, formData: FormData): Promise<ConversationLimitState> {
+  await requireUser(["ADMIN", "TEACHER"]);
+  const value = String(formData.get("conversationsPerDay") ?? "").trim();
+  const limit = value === "" ? null : Number(value);
+  if (limit !== null && (!Number.isInteger(limit) || limit < 0 || limit > 50)) {
+    return { error: "Informe um número de 0 a 50, ou deixe vazio para usar o padrão", value };
+  }
+  try {
+    await setConversationLimit(id, limit);
+  } catch (error) {
+    if (error instanceof ApiError) return { message: error.message, error: error.problem.errors?.conversationsPerDay, value };
+    return { message: error instanceof Error ? error.message : "Erro inesperado", value };
+  }
+  revalidatePath(`/students/${id}/edit`);
+  revalidatePath("/students");
+  return { saved: true, value };
 }

@@ -13,6 +13,10 @@ export type Student = {
   active: boolean;
   /** ISO instant */
   createdAt: string;
+  /** Daily AI conversations set for this student; null follows the school default. */
+  conversationsPerDay: number | null;
+  /** The limit that applies: `conversationsPerDay` or the default. */
+  effectiveConversationsPerDay: number;
 };
 
 export type CreateStudentRequest = {
@@ -60,4 +64,9 @@ export function deactivateStudent(id: number): Promise<void> {
 
 export function activateStudent(id: number): Promise<void> {
   return apiFetch(`/api/students/${id}/activate`, { method: "POST" });
+}
+
+/** Daily AI conversation limit, 0 to 50; null goes back to the default. */
+export function setConversationLimit(id: number, conversationsPerDay: number | null): Promise<void> {
+  return apiFetch(`/api/students/${id}/conversation-limit`, { method: "PUT", body: JSON.stringify({ conversationsPerDay }) });
 }

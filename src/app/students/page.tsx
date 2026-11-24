@@ -60,6 +60,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/student
                 <th className="px-4 py-3 font-bold">E-mail</th>
                 <th className="px-4 py-3 font-bold">Data de nascimento</th>
                 {isAdmin && <th className="px-4 py-3 font-bold">Professor</th>}
+                <th className="px-4 py-3 font-bold" title="Conversas com a IA por dia">Conversas/dia</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -73,10 +74,17 @@ export default async function StudentsPage({ searchParams }: PageProps<"/student
                   <td className="px-4 py-3">{student.email}</td>
                   <td className="px-4 py-3">{formatDate(student.birthDate)}</td>
                   {isAdmin && <td className="px-4 py-3">{student.teacherName}</td>}
+                  <td className="px-4 py-3 tabular-nums">
+                    {student.effectiveConversationsPerDay}
+                    {student.conversationsPerDay === null && <span className="ml-1 text-xs text-ink-500">(padrão)</span>}
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-4">
                       <Link href={`/students/${student.id}/flashcards`} className="text-sm font-bold text-brand-600 hover:underline">
                         Flashcards
+                      </Link>
+                      <Link href={`/conversations?studentId=${student.id}`} className="text-sm font-bold text-brand-600 hover:underline">
+                        Conversas
                       </Link>
                       {student.active && (
                         <Link href={`/students/${student.id}/edit`} className="text-sm font-bold text-brand-600 hover:underline">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { ConversationLimitForm } from "@/components/conversation-limit-form";
 import { StudentForm } from "@/components/student-form";
 import { ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
@@ -25,6 +26,7 @@ export default async function EditStudentPage({ params }: PageProps<"/students/[
     <section className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">Editar aluno</h1>
       <StudentForm student={student} teachers={teachers} />
+      <ConversationLimitForm studentId={student.id} conversationsPerDay={student.conversationsPerDay} effective={student.effectiveConversationsPerDay} />
     </section>
   );
 }

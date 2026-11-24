@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { Landing } from "@/components/landing";
 import { LessonList } from "@/components/lesson-list";
 import { countToGrade, listAssignments } from "@/lib/assignments";
+import { formatDuration } from "@/lib/conversation-format";
+import { getConversationQuota, listConversations } from "@/lib/conversations";
 import { requireUser, type Role, type User } from "@/lib/auth";
 import { listLessons } from "@/lib/lessons";
 import { toReviewToday } from "@/lib/flashcards";
@@ -55,6 +57,11 @@ async function HomeContent() {
           {user.role !== "ADMIN" && (
             <Suspense fallback={null}>
               <Todos role={user.role} />
+            </Suspense>
+          )}
+          {user.role === "STUDENT" && (
+            <Suspense fallback={null}>
+              <ConversationCard />
             </Suspense>
           )}
           {user.role !== "ADMIN" && <NextLessons user={user} />}
@@ -127,6 +134,42 @@ async function Todos({ role }: { role: Role }) {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/** The student's AI conversation: continue the open one, or start one if any is left today. */
+async function ConversationCard() {
+  const [quota, latest] = await Promise.all([getConversationQuota(), listConversations(0, 1)]);
+  const open = latest.content[0]?.status === "OPEN" ? latest.content[0] : null;
+  const href = open ? `/conversations/${open.id}` : quota.remaining > 0 ? "/conversations/new" : "/conversations";
+
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xl">Conversação</h2>
+      <Link
+        href={href}
+        className="group flex flex-wrap items-center gap-4 rounded-md border border-ink-200 bg-white px-4 py-3 hover:border-brand-500 dark:border-ink-800 dark:bg-ink-900"
+      >
+        {open ? (
+          <span>
+            <span className="font-bold">{open.topic}</span>
+            <span className="text-sm text-ink-500">
+              {" "}
+              · {formatDuration(open.durationSeconds)} de {formatDuration(open.minimumSeconds)}
+            </span>
+          </span>
+        ) : quota.remaining > 0 ? (
+          <span className="font-bold">
+            {quota.remaining} {quota.remaining === 1 ? "conversa disponível" : "conversas disponíveis"} hoje
+          </span>
+        ) : (
+          <span className="text-ink-600 dark:text-ink-400">Você já usou as conversas de hoje.</span>
+        )}
+        <span className="ml-auto text-sm text-brand-700 group-hover:underline dark:text-brand-300">
+          {open ? "Continuar conversa" : quota.remaining > 0 ? "Começar" : "Ver histórico"}
+        </span>
+      </Link>
     </section>
   );
 }

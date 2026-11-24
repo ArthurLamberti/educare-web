@@ -23,11 +23,13 @@ const NAV: Record<Role, { href: string; label: string }[]> = {
     { href: "/assignments", label: "Atividades" },
     { href: "/grading", label: "Para corrigir" },
     { href: "/flashcards", label: "Flashcards" },
+    { href: "/conversations/topics", label: "Conversação" },
   ],
   STUDENT: [
     { href: "/lessons", label: "Aulas" },
     { href: "/assignments", label: "Atividades" },
     { href: "/flashcards", label: "Flashcards" },
+    { href: "/conversations", label: "Conversação" },
     { href: "/requests", label: "Meus pedidos" },
   ],
 };
